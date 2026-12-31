@@ -9,6 +9,7 @@ namespace Bai01_QLSV
     public partial class FormChinh : Form
     {
         private int? idDangSua = null;
+        private bool dangNapDuLieu = false;
 
         public FormChinh()
         {
@@ -22,9 +23,8 @@ namespace Bai01_QLSV
         {
             CauHinhDataGridView();
             LayDanhSachKhoa();
-            LamMoiForm();
             LayDanhSachSinhVien();
-            XoaChonDataGridView();
+            LamMoiForm();
         }
 
         // CAU HINH DATAGRIDVIEW
@@ -109,6 +109,7 @@ namespace Bai01_QLSV
         // TAI DANH SACH SINH VIEN
         private void LayDanhSachSinhVien()
         {
+            dangNapDuLieu = true;
             try
             {
                 using var db = new QuanLySinhVienDbContext();
@@ -142,11 +143,18 @@ namespace Bai01_QLSV
                 MessageBox.Show("Lỗi tải danh sách: " + ex.Message);
                 lblTrangThai.Text = "Lỗi kết nối CSDL";
             }
+            finally
+            {
+                dangNapDuLieu = false;
+            }
         }
 
         // CHON DONG DATAGRIDVIEW
         private void dgvSinhVien_SelectionChanged(object sender, EventArgs e)
         {
+            if (dangNapDuLieu)
+                return;
+
             if (dgvSinhVien.CurrentRow == null ||
                 dgvSinhVien.CurrentRow.Tag == null)
                 return;
@@ -176,14 +184,19 @@ namespace Bai01_QLSV
             txtDiemTB.Text =
                 row.Cells["colDiemTB"].Value?.ToString() ?? "";
 
-            txtMaSV.Enabled = false;
+            // Cho phep sua Ma SV khi chon dong
+            txtMaSV.Enabled = true;
+            txtMaSV.ReadOnly = false;
         }
 
         // THEM SINH VIEN
         private void btnThem_Click(object sender, EventArgs e)
         {
-            if (string.IsNullOrWhiteSpace(txtMaSV.Text) ||
-                string.IsNullOrWhiteSpace(txtHoten.Text))
+            string maSV = txtMaSV.Text.Trim();
+            string hoTen = txtHoten.Text.Trim();
+
+            if (string.IsNullOrWhiteSpace(maSV) ||
+                string.IsNullOrWhiteSpace(hoTen))
             {
                 MessageBox.Show("Vui lòng nhập đầy đủ thông tin!");
                 return;
@@ -195,8 +208,7 @@ namespace Bai01_QLSV
                 return;
             }
 
-            if (cboKhoa.SelectedValue == null ||
-                cboKhoa.SelectedValue is not int)
+            if (cboKhoa.SelectedValue is not int khoaId)
             {
                 MessageBox.Show("Vui lòng chọn khoa!");
                 return;
@@ -206,13 +218,21 @@ namespace Bai01_QLSV
             {
                 using var db = new QuanLySinhVienDbContext();
 
+                bool trungMa = db.SinhViens.Any(sv => sv.MaSV == maSV);
+                if (trungMa)
+                {
+                    MessageBox.Show("Mã sinh viên đã tồn tại!");
+                    txtMaSV.Focus();
+                    return;
+                }
+
                 var sv = new SinhVien
                 {
-                    MaSV = txtMaSV.Text.Trim(),
-                    HoTen = txtHoten.Text.Trim(),
+                    MaSV = maSV,
+                    HoTen = hoTen,
                     NgaySinh = dtpNgaysinh.Value,
                     GioiTinh = rdoNam.Checked ? "Nam" : "Nữ",
-                    KhoaId = Convert.ToInt32(cboKhoa.SelectedValue),
+                    KhoaId = khoaId,
                     DiemTB = diem
                 };
 
@@ -239,8 +259,11 @@ namespace Bai01_QLSV
                 return;
             }
 
-            if (string.IsNullOrWhiteSpace(txtMaSV.Text) ||
-                string.IsNullOrWhiteSpace(txtHoten.Text))
+            string maSV = txtMaSV.Text.Trim();
+            string hoTen = txtHoten.Text.Trim();
+
+            if (string.IsNullOrWhiteSpace(maSV) ||
+                string.IsNullOrWhiteSpace(hoTen))
             {
                 MessageBox.Show("Vui lòng nhập đầy đủ thông tin!");
                 return;
@@ -252,8 +275,7 @@ namespace Bai01_QLSV
                 return;
             }
 
-            if (cboKhoa.SelectedValue == null ||
-                cboKhoa.SelectedValue is not int)
+            if (cboKhoa.SelectedValue is not int khoaId)
             {
                 MessageBox.Show("Vui lòng chọn khoa!");
                 return;
@@ -271,11 +293,19 @@ namespace Bai01_QLSV
                     return;
                 }
 
-                sv.MaSV = txtMaSV.Text.Trim();
-                sv.HoTen = txtHoten.Text.Trim();
+                bool trungMa = db.SinhViens.Any(x => x.MaSV == maSV && x.Id != idDangSua.Value);
+                if (trungMa)
+                {
+                    MessageBox.Show("Mã sinh viên đã tồn tại ở bản ghi khác!");
+                    txtMaSV.Focus();
+                    return;
+                }
+
+                sv.MaSV = maSV;
+                sv.HoTen = hoTen;
                 sv.NgaySinh = dtpNgaysinh.Value;
                 sv.GioiTinh = rdoNam.Checked ? "Nam" : "Nữ";
-                sv.KhoaId = Convert.ToInt32(cboKhoa.SelectedValue);
+                sv.KhoaId = khoaId;
                 sv.DiemTB = diem;
 
                 db.SaveChanges();
@@ -340,20 +370,30 @@ namespace Bai01_QLSV
         // LAM MOI FORM
         private void LamMoiForm()
         {
-            txtMaSV.Clear();
-            txtHoten.Clear();
-            txtDiemTB.Clear();
+            dangNapDuLieu = true;
+            try
+            {
+                txtMaSV.Clear();
+                txtHoten.Clear();
+                txtDiemTB.Clear();
 
-            dtpNgaysinh.Value = new DateTime(2000, 1, 1);
+                dtpNgaysinh.Value = new DateTime(2000, 1, 1);
 
-            rdoNam.Checked = true;
+                rdoNam.Checked = true;
 
-            if (cboKhoa.Items.Count > 0)
-                cboKhoa.SelectedIndex = 0;
+                if (cboKhoa.Items.Count > 0)
+                    cboKhoa.SelectedIndex = 0;
 
-            txtMaSV.Enabled = true;
+                XoaChonDataGridView();
 
-            XoaChonDataGridView();
+                txtMaSV.Enabled = true;
+                txtMaSV.ReadOnly = false;
+                txtMaSV.Focus();
+            }
+            finally
+            {
+                dangNapDuLieu = false;
+            }
         }
 
         // BO CHON DONG
@@ -367,8 +407,8 @@ namespace Bai01_QLSV
         // NUT LAM MOI
         private void btnLamMoi_Click(object sender, EventArgs e)
         {
-            LamMoiForm();
             LayDanhSachSinhVien();
+            LamMoiForm();
             lblTrangThai.Text = "Đã làm mới dữ liệu";
         }
 
@@ -397,7 +437,9 @@ namespace Bai01_QLSV
                 cboKhoa.SelectedValue = selectedKhoaId.Value;
 
             LayDanhSachSinhVien();
+            LamMoiForm();
         }
+
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
         {
             if (keyData == Keys.F1)
@@ -407,7 +449,8 @@ namespace Bai01_QLSV
             }
             return base.ProcessCmdKey(ref msg, keyData);
         }
+
         private void quảnLýKhoaToolStripMenuItem_Click(object? sender, EventArgs e)
-    => MoFormQuanLyKhoa();
+            => MoFormQuanLyKhoa();
     }
 }

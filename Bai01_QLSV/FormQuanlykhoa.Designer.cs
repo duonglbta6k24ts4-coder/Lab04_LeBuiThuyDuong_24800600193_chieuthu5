@@ -106,7 +106,7 @@
             lblTongSoKhoa.Size = new Size(117, 20);
             lblTongSoKhoa.Text = "Tổng số khoa : 0";
             lblTongSoKhoa.TextAlign = ContentAlignment.MiddleRight;
-            lblTongSoKhoa.Click += lblTongSoKhoa_Click;
+
             // 
             // grpThongTinKhoa
             // 
@@ -145,7 +145,7 @@
             tlpButtons.RowStyles.Add(new RowStyle(SizeType.Percent, 50F));
             tlpButtons.Size = new Size(228, 121);
             tlpButtons.TabIndex = 12;
-            tlpButtons.Paint += tlpButtons_Paint;
+
             // 
             // btnThem
             // 
@@ -306,7 +306,7 @@
             dgvKhoa.Size = new Size(503, 379);
             dgvKhoa.TabIndex = 3;
             dgvKhoa.CellClick += dgvKhoa_CellClick;
-            dgvKhoa.CellContentClick += dgvKhoa_CellContentClick;
+
             // 
             // FormQuanlykhoa
             // 

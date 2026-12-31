@@ -30,9 +30,15 @@ namespace Bai01_QLSV.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("NamThanhLap")
+                        .HasColumnType("int");
+
                     b.Property<string>("TenKhoa")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("TongSoGiangVien")
+                        .HasColumnType("int");
 
                     b.HasKey("Id");
 
@@ -78,12 +84,17 @@ namespace Bai01_QLSV.Migrations
             modelBuilder.Entity("Bai01_QLSV.Model.SinhVien", b =>
                 {
                     b.HasOne("Bai01_QLSV.Model.Khoa", "Khoa")
-                        .WithMany()
+                        .WithMany("SinhViens")
                         .HasForeignKey("KhoaId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("Khoa");
+                });
+
+            modelBuilder.Entity("Bai01_QLSV.Model.Khoa", b =>
+                {
+                    b.Navigation("SinhViens");
                 });
 #pragma warning restore 612, 618
         }

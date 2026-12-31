@@ -1,4 +1,3 @@
-
 using Bai01_QLSV.Model;
 using Microsoft.EntityFrameworkCore;
 using System;
@@ -14,6 +13,8 @@ namespace Bai01_QLSV
         public FormChinh()
         {
             InitializeComponent();
+            KeyPreview = true;
+            KeyDown += FormChinh_KeyDown;
         }
 
         // KHI MO FORM
@@ -193,6 +194,7 @@ namespace Bai01_QLSV
                 MessageBox.Show("Điểm trung bình không hợp lệ!");
                 return;
             }
+
             if (cboKhoa.SelectedValue == null ||
                 cboKhoa.SelectedValue is not int)
             {
@@ -249,12 +251,14 @@ namespace Bai01_QLSV
                 MessageBox.Show("Điểm trung bình không hợp lệ!");
                 return;
             }
+
             if (cboKhoa.SelectedValue == null ||
                 cboKhoa.SelectedValue is not int)
             {
                 MessageBox.Show("Vui lòng chọn khoa!");
                 return;
             }
+
             try
             {
                 using var db = new QuanLySinhVienDbContext();
@@ -368,29 +372,42 @@ namespace Bai01_QLSV
             lblTrangThai.Text = "Đã làm mới dữ liệu";
         }
 
-        // CAC SU KIEN KHONG SU DUNG
-        private void dataGridView1_CellContentClick(object sender, DataGridViewCellEventArgs e)
+        // MO FORM QUAN LY KHOA (F1 / MENU)
+        private void FormChinh_KeyDown(object? sender, KeyEventArgs e)
         {
+            if (e.KeyCode == Keys.F1)
+            {
+                e.Handled = true;
+                MoFormQuanLyKhoa();
+            }
         }
 
-        private void lblTieuDe_Click(object sender, EventArgs e)
-        {
-        }
+        private void mnuQuanLyKhoa_Click(object? sender, EventArgs e) => MoFormQuanLyKhoa();
 
-        private void grpThongTin_Enter(object sender, EventArgs e)
+        private void MoFormQuanLyKhoa()
         {
-        }
+            int? selectedKhoaId = cboKhoa.SelectedValue is int id ? id : null;
 
-        private void toolStripStatusLabel1_Click(object sender, EventArgs e)
-        {
-        }
+            using var frm = new FormQuanlykhoa();
+            frm.ShowDialog(this);
 
-        private void statusStrip1_ItemClicked(object sender, ToolStripItemClickedEventArgs e)
-        {
-        }
+            LayDanhSachKhoa();
 
-        private void dgvSinhVien_CellContentClick(object sender, DataGridViewCellEventArgs e)
-        {
+            if (selectedKhoaId.HasValue && cboKhoa.Items.Count > 0)
+                cboKhoa.SelectedValue = selectedKhoaId.Value;
+
+            LayDanhSachSinhVien();
         }
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            if (keyData == Keys.F1)
+            {
+                MoFormQuanLyKhoa();
+                return true;
+            }
+            return base.ProcessCmdKey(ref msg, keyData);
+        }
+        private void quảnLýKhoaToolStripMenuItem_Click(object? sender, EventArgs e)
+    => MoFormQuanLyKhoa();
     }
 }
